@@ -1,0 +1,12 @@
+{
+  "name": "minhas-notas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema inteligente de cálculo de notas acadêmicas (HTML, CSS e JavaScript puro).",
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test tests/calc.test.js",
+    "test:unit": "node --test tests/calc.test.js",
+    "test:e2e": "node tests/e2e.js"
+  }
+}
