@@ -1,0 +1,24 @@
+{
+  "name": "frequencia-escolar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de Controle de Frequência Escolar com dashboard, chamada, rankings, estatísticas, calendário, relatórios e Assistente IA.",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "start:demo": "node --disable-warning=ExperimentalWarning server/index.js --demo",
+    "seed:demo": "node --disable-warning=ExperimentalWarning server/seed-demo.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
+    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "exceljs": "^4.4.0",
+    "express": "^4.22.3",
+    "pdfkit": "^0.21.0"
+  }
+}

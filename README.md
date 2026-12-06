@@ -80,3 +80,11 @@ npm run test:e2e    # teste no navegador; requer: npm i -D playwright && npx pla
 O teste E2E cobre aprovação, prova final (aprova com 6,5 e reprova com 6,49), reprovação
 impossível, validações, edição de nome, remoção de avaliação, exclusão com desfazer, filtros,
 persistência após recarregar/reabrir e ausência de rolagem horizontal em celular, tablet e desktop.
+
+---
+
+## Outro projeto neste repositório: Frequência Escolar
+
+A pasta [`frequencia-escolar/`](frequencia-escolar/) contém um **Sistema de Controle de Frequência Escolar**
+completo (chamadas, rankings, estatísticas, calendário, relatórios PDF/Excel e Assistente IA).
+Veja as instruções em [`frequencia-escolar/README.md`](frequencia-escolar/README.md).
