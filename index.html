@@ -1,28 +1,171 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <title>Automação CI/CD</title>
-    <style>
-        body {
-            font-family: Arial;
-            text-align: center;
-            margin-top: 100px;
-            background-color: #282c34;
-            color: white;
-        }
-
-        h1 {
-            color: #61dafb;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c0b">
+  <meta name="description" content="Cadastre suas disciplinas, calcule sua média e descubra quanto precisa na prova final.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Notas — Sistema Inteligente de Cálculo de Notas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0c0b'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%2334d399' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <h1>Versão 2.0: Deploy Automatizado com Sucesso!</h1>
-    <p>
-        Configurando meu primeiro Pipeline CI/CD
-        na aula de Engenharia de Software.
-    </p>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <div>
+          <h1>Minhas Notas</h1>
+          <p class="subtitle">Aprovação direta com média <strong>7,0</strong> · Prova final: média <strong>6,0</strong></p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="dashboard" aria-label="Resumo">
+        <button type="button" class="stat" data-filter="todas" aria-pressed="true">
+          <span class="stat-label">Disciplinas</span>
+          <span class="stat-value" id="stat-total">0</span>
+        </button>
+        <button type="button" class="stat stat--ok" data-filter="aprovado" aria-pressed="false">
+          <span class="stat-label">Aprovadas</span>
+          <span class="stat-value" id="stat-aprovado">0</span>
+        </button>
+        <button type="button" class="stat stat--warn" data-filter="prova-final" aria-pressed="false">
+          <span class="stat-label">Prova final</span>
+          <span class="stat-value" id="stat-prova-final">0</span>
+        </button>
+        <button type="button" class="stat stat--bad" data-filter="reprovado" aria-pressed="false">
+          <span class="stat-label">Reprovadas</span>
+          <span class="stat-value" id="stat-reprovado">0</span>
+        </button>
+      </section>
+
+      <form class="add-form" id="add-form" novalidate autocomplete="off">
+        <label for="new-subject" class="sr-only">Nome da disciplina</label>
+        <input id="new-subject" name="name" type="text" maxlength="60"
+               placeholder="Nome da disciplina (ex.: Cálculo I)" enterkeyhint="done">
+        <button type="submit" class="btn btn--primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Adicionar</span>
+        </button>
+        <p class="field-error" id="add-error" role="alert"></p>
+      </form>
+
+      <p class="filter-info" id="filter-info" hidden></p>
+
+      <section class="subjects" id="subjects" aria-live="polite"></section>
+
+      <div class="empty" id="empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0A2 2 0 0 0 6 22h12"/></svg>
+        </div>
+        <h2>Nenhuma disciplina ainda</h2>
+        <p>Adicione sua primeira disciplina acima e comece a lançar suas notas. Tudo é calculado na hora e fica salvo neste navegador.</p>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-actions">
+        <button type="button" class="btn btn--ghost btn--sm" id="export-btn">Exportar backup</button>
+        <label class="btn btn--ghost btn--sm" for="import-input">Importar backup</label>
+        <input type="file" id="import-input" accept="application/json,.json" hidden>
+      </div>
+      <p>Seus dados ficam salvos apenas neste dispositivo (armazenamento local do navegador).</p>
+    </footer>
+  </div>
+
+  <dialog class="modal" id="confirm-dialog">
+    <form method="dialog">
+      <h2 id="confirm-title">Excluir disciplina?</h2>
+      <p id="confirm-text"></p>
+      <div class="modal-actions">
+        <button value="cancel" class="btn btn--ghost">Cancelar</button>
+        <button value="ok" class="btn btn--danger" id="confirm-ok">Excluir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <template id="subject-template">
+    <article class="card">
+      <header class="card-head">
+        <div class="card-title">
+          <h2 class="subject-name"></h2>
+          <input class="name-input" type="text" maxlength="60" hidden aria-label="Nome da disciplina">
+        </div>
+        <div class="card-tools">
+          <button type="button" class="icon-btn" data-action="rename" title="Editar nome" aria-label="Editar nome">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" data-action="delete" title="Excluir disciplina" aria-label="Excluir disciplina">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+      </header>
+      <p class="field-error name-error" role="alert"></p>
+
+      <div class="status">
+        <span class="badge"></span>
+        <div class="average">
+          <span class="average-label">Média atual</span>
+          <span class="average-value">—</span>
+        </div>
+      </div>
+
+      <div class="meter" aria-hidden="true">
+        <div class="meter-fill"></div>
+        <span class="meter-mark meter-mark--6" title="6,0"></span>
+        <span class="meter-mark meter-mark--7" title="7,0"></span>
+      </div>
+
+      <p class="message"></p>
+
+      <div class="grades-head">
+        <h3>Avaliações</h3>
+        <span class="grades-count"></span>
+      </div>
+      <ol class="grades"></ol>
+      <button type="button" class="btn btn--ghost btn--sm btn--block" data-action="add-grade">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Adicionar avaliação
+      </button>
+
+      <div class="final" hidden>
+        <div class="final-row">
+          <div>
+            <h3>Prova final</h3>
+            <p class="final-needed"></p>
+          </div>
+          <div class="grade-field">
+            <input class="final-input" type="text" inputmode="decimal" placeholder="—" aria-label="Nota da prova final" maxlength="5">
+          </div>
+        </div>
+        <p class="field-error final-error" role="alert"></p>
+        <p class="final-result"></p>
+      </div>
+    </article>
+  </template>
+
+  <template id="grade-template">
+    <li class="grade">
+      <label class="grade-label"></label>
+      <div class="grade-field">
+        <input class="grade-input" type="text" inputmode="decimal" placeholder="0,0" maxlength="5">
+      </div>
+      <button type="button" class="icon-btn icon-btn--sm" data-action="remove-grade" aria-label="Remover avaliação" title="Remover avaliação">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="field-error grade-error" role="alert"></p>
+    </li>
+  </template>
+
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
